@@ -1,24 +1,33 @@
-import Image from "next/image";
+﻿import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Doctors } from "@/constants";
-import { getAppointment } from "@/lib/actions/appointment.actions";
+import {
+  getAppointment,
+  getPatientAppointments,
+} from "@/lib/actions/appointment.actions";
 import { formatDateTime } from "@/lib/utils";
+import { Appointment } from "@/types/appwrite.types";
 
 const RequestSuccess = async ({
   searchParams,
   params: { userId },
 }: SearchParamProps) => {
   const appointmentId = (searchParams?.appointmentId as string) || "";
-  const appointment = await getAppointment(appointmentId);
+  const appointmentDoc = await getAppointment(appointmentId);
+  const appointment = appointmentDoc as Appointment;
+  const patientAppointments = await getPatientAppointments(userId);
+  const appointmentCount = Array.isArray(patientAppointments)
+    ? patientAppointments.length
+    : 0;
 
   const doctor = Doctors.find(
-    (doctor) => doctor.name === appointment.primaryPhysician
+    (doc) => doc.name === appointment.primaryPhysician
   );
 
   return (
-    <div className=" flex h-screen max-h-screen px-[5%]">
+    <div className="flex h-screen max-h-screen px-[5%]">
       <div className="success-img">
         <Link href="/">
           <Image
@@ -42,10 +51,16 @@ const RequestSuccess = async ({
             been successfully submitted!
           </h2>
           <p>We&apos;ll be in touch shortly to confirm.</p>
+          {appointmentCount > 0 && (
+            <p className="text-14-regular mt-2 text-dark-700">
+              You have {appointmentCount}{" "}
+              {appointmentCount === 1 ? "appointment" : "appointments"} on record.
+            </p>
+          )}
         </section>
 
         <section className="request-details">
-          <p>Requested appointment details: </p>
+          <p>Requested appointment details:</p>
           <div className="flex items-center gap-3">
             <Image
               src={doctor?.image!}
@@ -63,7 +78,7 @@ const RequestSuccess = async ({
               width={24}
               alt="calendar"
             />
-            <p> {formatDateTime(appointment.schedule).dateTime}</p>
+            <p>{formatDateTime(appointment.schedule).dateTime}</p>
           </div>
         </section>
 
@@ -73,7 +88,7 @@ const RequestSuccess = async ({
           </Link>
         </Button>
 
-        <p className="copyright">© 2024 CarePluse</p>
+        <p className="copyright">&copy; 2025 CarePulse</p>
       </div>
     </div>
   );

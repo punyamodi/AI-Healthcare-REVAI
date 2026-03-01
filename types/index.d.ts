@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-
 declare type SearchParamProps = {
   params: { [key: string]: string };
   searchParams: { [key: string]: string | string[] | undefined };
@@ -48,10 +46,17 @@ declare type CreateAppointmentParams = {
   note: string | undefined;
 };
 
+declare type AppointmentUpdate = {
+  primaryPhysician: string;
+  schedule: Date;
+  status: Status;
+  cancellationReason?: string | null;
+};
+
 declare type UpdateAppointmentParams = {
   appointmentId: string;
   userId: string;
-  timeZone: string;
-  appointment: Appointment;
+  timeZone?: string;
+  appointment: AppointmentUpdate;
   type: string;
 };

@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Dispatch, SetStateAction, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Control, FieldValues, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { SelectItem } from "@/components/ui/select";
@@ -53,6 +54,8 @@ export const AppointmentForm = ({
     },
   });
 
+  const control = form.control as unknown as Control<FieldValues>;
+
   const onSubmit = async (
     values: z.infer<typeof AppointmentFormValidation>
   ) => {
@@ -72,7 +75,7 @@ export const AppointmentForm = ({
 
     try {
       if (type === "create" && patientId) {
-        const appointment = {
+        const appointmentData = {
           userId,
           patient: patientId,
           primaryPhysician: values.primaryPhysician,
@@ -82,9 +85,10 @@ export const AppointmentForm = ({
           note: values.note,
         };
 
-        const newAppointment = await createAppointment(appointment);
+        const newAppointment = await createAppointment(appointmentData);
 
         if (newAppointment) {
+          toast.success("Appointment request submitted successfully.");
           form.reset();
           router.push(
             `/patients/${userId}/new-appointment/success?appointmentId=${newAppointment.$id}`
@@ -94,6 +98,7 @@ export const AppointmentForm = ({
         const appointmentToUpdate = {
           userId,
           appointmentId: appointment?.$id!,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           appointment: {
             primaryPhysician: values.primaryPhysician,
             schedule: new Date(values.schedule),
@@ -106,14 +111,21 @@ export const AppointmentForm = ({
         const updatedAppointment = await updateAppointment(appointmentToUpdate);
 
         if (updatedAppointment) {
+          toast.success(
+            type === "schedule"
+              ? "Appointment scheduled successfully."
+              : "Appointment cancelled."
+          );
           setOpen && setOpen(false);
           form.reset();
         }
       }
     } catch (error) {
-      console.log(error);
+      toast.error("Something went wrong. Please try again.");
+      throw error;
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   let buttonLabel;
@@ -125,7 +137,7 @@ export const AppointmentForm = ({
       buttonLabel = "Schedule Appointment";
       break;
     default:
-      buttonLabel = "Submit Apppointment";
+      buttonLabel = "Submit Appointment";
   }
 
   return (
@@ -144,7 +156,7 @@ export const AppointmentForm = ({
           <>
             <CustomFormField
               fieldType={FormFieldType.SELECT}
-              control={form.control}
+              control={control}
               name="primaryPhysician"
               label="Doctor"
               placeholder="Select a doctor"
@@ -152,13 +164,7 @@ export const AppointmentForm = ({
               {Doctors.map((doctor, i) => (
                 <SelectItem key={doctor.name + i} value={doctor.name}>
                   <div className="flex cursor-pointer items-center gap-2">
-                    <Image
-                      src={doctor.image}
-                      width={32}
-                      height={32}
-                      alt="doctor"
-                      className="rounded-full border border-dark-500"
-                    />
+                    <Image src={doctor.image} width={32} height={32} alt="doctor" className="rounded-full border border-dark-500" />
                     <p>{doctor.name}</p>
                   </div>
                 </SelectItem>
@@ -167,33 +173,16 @@ export const AppointmentForm = ({
 
             <CustomFormField
               fieldType={FormFieldType.DATE_PICKER}
-              control={form.control}
+              control={control}
               name="schedule"
               label="Expected appointment date"
               showTimeSelect
               dateFormat="MM/dd/yyyy  -  h:mm aa"
             />
 
-            <div
-              className={`flex flex-col gap-6  ${type === "create" && "xl:flex-row"}`}
-            >
-              <CustomFormField
-                fieldType={FormFieldType.TEXTAREA}
-                control={form.control}
-                name="reason"
-                label="Appointment reason"
-                placeholder="Annual montly check-up"
-                disabled={type === "schedule"}
-              />
-
-              <CustomFormField
-                fieldType={FormFieldType.TEXTAREA}
-                control={form.control}
-                name="note"
-                label="Comments/notes"
-                placeholder="Prefer afternoon appointments, if possible"
-                disabled={type === "schedule"}
-              />
+            <div className={`flex flex-col gap-6  ${type === "create" && "xl:flex-row"}`}>
+              <CustomFormField fieldType={FormFieldType.TEXTAREA} control={control} name="reason" label="Appointment reason" placeholder="Annual monthly check-up" disabled={type === "schedule"} />
+              <CustomFormField fieldType={FormFieldType.TEXTAREA} control={control} name="note" label="Comments/notes" placeholder="Prefer afternoon appointments, if possible" disabled={type === "schedule"} />
             </div>
           </>
         )}
@@ -201,7 +190,7 @@ export const AppointmentForm = ({
         {type === "cancel" && (
           <CustomFormField
             fieldType={FormFieldType.TEXTAREA}
-            control={form.control}
+            control={control}
             name="cancellationReason"
             label="Reason for cancellation"
             placeholder="Urgent meeting came up"

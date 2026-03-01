@@ -20,6 +20,12 @@ export const columns: ColumnDef<Appointment>[] = [
   {
     accessorKey: "patient",
     header: "Patient",
+    filterFn: (row, _columnId, filterValue: string) => {
+      const appointment = row.original;
+      return appointment.patient.name
+        .toLowerCase()
+        .includes(filterValue.toLowerCase());
+    },
     cell: ({ row }) => {
       const appointment = row.original;
       return <p className="text-14-medium ">{appointment.patient.name}</p>;

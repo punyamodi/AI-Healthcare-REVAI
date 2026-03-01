@@ -5,6 +5,7 @@ import { StatCard } from "@/components/StatCard";
 import { columns } from "@/components/table/columns";
 import { DataTable } from "@/components/table/DataTable";
 import { getRecentAppointmentList } from "@/lib/actions/appointment.actions";
+import { Appointment } from "@/types/appwrite.types";
 
 const AdminPage = async () => {
   const appointments = await getRecentAppointmentList();
@@ -27,7 +28,7 @@ const AdminPage = async () => {
 
       <main className="admin-main">
         <section className="w-full space-y-4">
-          <h1 className="header">Welcome 👋</h1>
+          <h1 className="header">Welcome</h1>
           <p className="text-dark-700">
             Start the day with managing new appointments
           </p>
@@ -54,7 +55,10 @@ const AdminPage = async () => {
           />
         </section>
 
-        <DataTable columns={columns} data={appointments.documents} />
+        <DataTable
+          columns={columns}
+          data={appointments.documents as Appointment[]}
+        />
       </main>
     </div>
   );

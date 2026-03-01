@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Control, FieldValues, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { Form } from "@/components/ui/form";
@@ -27,6 +28,8 @@ export const PatientForm = () => {
     },
   });
 
+  const control = form.control as unknown as Control<FieldValues>;
+
   const onSubmit = async (values: z.infer<typeof UserFormValidation>) => {
     setIsLoading(true);
 
@@ -43,23 +46,24 @@ export const PatientForm = () => {
         router.push(`/patients/${newUser.$id}/register`);
       }
     } catch (error) {
-      console.log(error);
+      toast.error("Failed to create account. Please try again.");
+      throw error;
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 space-y-6">
         <section className="mb-12 space-y-4">
-          <h1 className="header">Hi there 👋</h1>
+          <h1 className="header">Hi there</h1>
           <p className="text-dark-700">Get started with appointments.</p>
         </section>
 
         <CustomFormField
           fieldType={FormFieldType.INPUT}
-          control={form.control}
+          control={control}
           name="name"
           label="Full name"
           placeholder="John Doe"
@@ -69,7 +73,7 @@ export const PatientForm = () => {
 
         <CustomFormField
           fieldType={FormFieldType.INPUT}
-          control={form.control}
+          control={control}
           name="email"
           label="Email"
           placeholder="johndoe@gmail.com"
@@ -79,7 +83,7 @@ export const PatientForm = () => {
 
         <CustomFormField
           fieldType={FormFieldType.PHONE_INPUT}
-          control={form.control}
+          control={control}
           name="phone"
           label="Phone number"
           placeholder="(555) 123-4567"
